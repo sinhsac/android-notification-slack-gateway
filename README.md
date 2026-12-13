@@ -78,7 +78,11 @@ flowchart LR
 
 ### 1. Download or Build the APK
 
-- **GitHub Actions CI:** Every push to `main` builds `GNG-debug.apk` and minified `GNG-release.apk` under **Actions → Android CI → Artifacts**.
+- **GitHub Actions CI:** Every push to `main` runs unit tests and builds:
+  - `GNG-debug-<commit>.apk` (`GNG-debug-apk` artifact)
+  - `GNG-v<version>-<commit>-release.apk` (`GNG-release-apk` artifact, R8 minified)
+  - `GNG-debug-<commit>-qr.png` & `GNG-v<version>-<commit>-release-qr.png` (`GNG-qr-codes` artifact)
+- **Tagged GitHub Releases (`v*`):** Pushing a tag (e.g., `git tag v1.0.0 && git push origin v1.0.0`) automatically publishes a GitHub Release containing both APKs and scannable direct-download QR codes.
 - **Local Build** (requires JDK 17 & Android SDK Platform 35):
 
 ```bash

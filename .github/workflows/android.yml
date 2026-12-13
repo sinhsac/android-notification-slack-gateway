@@ -45,30 +45,84 @@ jobs:
       - name: Build release APK (R8 minify + resource shrink)
         run: gradle --no-daemon assembleRelease
 
-      - name: Package APKs
+      - name: Package APKs and generate QR codes
         id: pkg
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/GNG-debug.apk
-          cp app/build/outputs/apk/release/app-release.apk dist/GNG-release.apk
+          SHORT_SHA=$(git rev-parse --short=7 HEAD)
+          APP_VER=$(grep -E '^\s*versionName\s*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          if [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
+            VER="${GITHUB_REF_NAME}"
+          else
+            VER="v${APP_VER}"
+          fi
+
+          DEBUG_APK="GNG-debug-${SHORT_SHA}.apk"
+          RELEASE_APK="GNG-${VER}-${SHORT_SHA}-release.apk"
+          DEBUG_QR="GNG-debug-${SHORT_SHA}-qr.png"
+          RELEASE_QR="GNG-${VER}-${SHORT_SHA}-release-qr.png"
+
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/${DEBUG_APK}"
+          cp app/build/outputs/apk/release/app-release.apk "dist/${RELEASE_APK}"
+
+          if [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
+            DEBUG_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${DEBUG_APK}"
+            RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${RELEASE_APK}"
+          else
+            RUN_URL="https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            DEBUG_URL="${RUN_URL}"
+            RELEASE_URL="${RUN_URL}"
+          fi
+
+          python3 -m pip install --quiet "qrcode[pil]" || python3 -m pip install --quiet --break-system-packages "qrcode[pil]"
+          python3 - "$DEBUG_URL" "dist/${DEBUG_QR}" "$RELEASE_URL" "dist/${RELEASE_QR}" <<'PY'
+          import sys, qrcode
+          qrcode.make(sys.argv[1]).save(sys.argv[2])
+          qrcode.make(sys.argv[3]).save(sys.argv[4])
+          PY
+
+          DEBUG_SHA256=$(sha256sum "dist/${DEBUG_APK}" | awk '{print $1}')
+          RELEASE_SHA256=$(sha256sum "dist/${RELEASE_APK}" | awk '{print $1}')
+
+          {
+            echo "debug_apk=${DEBUG_APK}"
+            echo "release_apk=${RELEASE_APK}"
+            echo "debug_qr=${DEBUG_QR}"
+            echo "release_qr=${RELEASE_QR}"
+            echo "version=${VER}"
+            echo "commit=${SHORT_SHA}"
+          } >> "$GITHUB_OUTPUT"
+
           {
             echo "### GSM Notification Gateway (GNG) Build Summary"
-            echo "- **Debug APK:** \`GNG-debug.apk\` ($(du -h dist/GNG-debug.apk | cut -f1))"
-            echo "- **Release APK:** \`GNG-release.apk\` ($(du -h dist/GNG-release.apk | cut -f1))"
+            echo ""
+            echo "| Artifact | File | Size | SHA-256 | QR Target |"
+            echo "|---|---|---|---|---|"
+            echo "| Debug APK | \`${DEBUG_APK}\` | $(du -h "dist/${DEBUG_APK}" | cut -f1) | \`${DEBUG_SHA256}\` | ${DEBUG_URL} |"
+            echo "| Release APK | \`${RELEASE_APK}\` | $(du -h "dist/${RELEASE_APK}" | cut -f1) | \`${RELEASE_SHA256}\` | ${RELEASE_URL} |"
+            echo ""
+            echo "QR codes generated: \`${DEBUG_QR}\`, \`${RELEASE_QR}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: GNG-debug-apk
-          path: dist/GNG-debug.apk
+          path: dist/${{ steps.pkg.outputs.debug_apk }}
           if-no-files-found: error
 
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
           name: GNG-release-apk
-          path: dist/GNG-release.apk
+          path: dist/${{ steps.pkg.outputs.release_apk }}
+          if-no-files-found: error
+
+      - name: Upload QR codes
+        uses: actions/upload-artifact@v4
+        with:
+          name: GNG-qr-codes
+          path: dist/*-qr.png
           if-no-files-found: error
 
       - name: Upload test reports (on failure)
@@ -82,9 +136,21 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          name: GSM Notification Gateway ${{ github.ref_name }}
+          name: GSM Notification Gateway ${{ github.ref_name }} (${{ steps.pkg.outputs.commit }})
           tag_name: ${{ github.ref_name }}
           generate_release_notes: true
+          body: |
+            ### GSM Notification Gateway (GNG) — `${{ steps.pkg.outputs.version }}` (`${{ steps.pkg.outputs.commit }}`)
+
+            - **Release APK (R8 minified, recommended):** `${{ steps.pkg.outputs.release_apk }}`
+            - **Debug APK:** `${{ steps.pkg.outputs.debug_apk }}`
+            - **Min Android:** Android 8.0+ (API 26)
+
+            Scan the QR code below on your Android phone to download the Release APK directly:
+
+            ![Release APK QR](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ steps.pkg.outputs.release_qr }})
           files: |
-            dist/GNG-debug.apk
-            dist/GNG-release.apk
+            dist/${{ steps.pkg.outputs.release_apk }}
+            dist/${{ steps.pkg.outputs.debug_apk }}
+            dist/${{ steps.pkg.outputs.release_qr }}
+            dist/${{ steps.pkg.outputs.debug_qr }}
