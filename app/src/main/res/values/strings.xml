@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GSM Notification Gateway</string>
+    <string name="app_name_short">GNG</string>
+    <string name="notification_listener_label">GNG – Notification Listener</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Tổng quan</string>
+    <string name="nav_history">Lịch sử</string>
+    <string name="nav_settings">Cài đặt</string>
+
+    <!-- Dashboard -->
+    <string name="status_listener_on">Listener đang bật</string>
+    <string name="status_listener_off">Listener đang tắt</string>
+    <string name="status_forwarding_on">Đang chuyển tiếp</string>
+    <string name="status_forwarding_off">Tạm dừng chuyển tiếp</string>
+    <string name="open_listener_settings">Mở quyền Notification Access</string>
+
+    <!-- Keep-alive FGS -->
+    <string name="keepalive_title">GNG đang chạy</string>
+    <string name="keepalive_running">Đang giữ process hoạt động</string>
+    <string name="keepalive_channel_name">GNG Keep-alive</string>
+    <string name="keepalive_channel_desc">Thông báo cố định giúp hệ thống ít tắt app (đặc biệt Samsung).</string>
+    <string name="keepalive_listener_on">Listener: bật</string>
+    <string name="keepalive_listener_off">Listener: tắt</string>
+    <string name="keepalive_forwarding_on">Forwarding: bật</string>
+    <string name="keepalive_forwarding_off">Forwarding: tắt</string>
+    <string name="keepalive_pending">Chờ gửi: %1$d</string>
+    <string name="keepalive_failed">Lỗi: %1$d</string>
+    <string name="keepalive_stop">Dừng</string>
+    <string name="keepalive_setting">Giữ app chạy nền (Foreground Service)</string>
+    <string name="keepalive_hint">Hiện notification cố định để Samsung/OEM ít “ngủ” process. Tốn chút pin; nên bật nếu hay mất notification.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Cài đặt</string>
+    <string name="webhook_hint">https://hooks.slack.com/services/…</string>
+    <string name="test_connection">Gửi tin thử</string>
+    <string name="about_title">Giới thiệu</string>
+    <string name="version_fmt">Phiên bản %1$s (%2$d)</string>
+    <string name="privacy_note">Webhook được mã hóa bằng Android Keystore (AES-GCM). Không hardcode, không log URL.</string>
+</resources>

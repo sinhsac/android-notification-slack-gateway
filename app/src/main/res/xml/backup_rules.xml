@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Không backup dữ liệu nhạy cảm -->
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="database" path="gng.db" />
+</full-backup-content>
