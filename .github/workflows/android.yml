@@ -81,6 +81,7 @@ jobs:
           qrcode.make(sys.argv[3]).save(sys.argv[4])
           PY
 
+          (cd dist && sha256sum "${RELEASE_APK}" "${DEBUG_APK}" > SHA256SUMS.txt)
           DEBUG_SHA256=$(sha256sum "dist/${DEBUG_APK}" | awk '{print $1}')
           RELEASE_SHA256=$(sha256sum "dist/${RELEASE_APK}" | awk '{print $1}')
 
@@ -140,17 +141,19 @@ jobs:
           tag_name: ${{ github.ref_name }}
           generate_release_notes: true
           body: |
-            ### GSM Notification Gateway (GNG) — `${{ steps.pkg.outputs.version }}` (`${{ steps.pkg.outputs.commit }}`)
+            ## 📱 Scan QR Code to Download APK on Android
 
-            - **Release APK (R8 minified, recommended):** `${{ steps.pkg.outputs.release_apk }}`
-            - **Debug APK:** `${{ steps.pkg.outputs.debug_apk }}`
+            | Variant | APK File | Direct Download | QR Code |
+            |---|---|---|---|
+            | **Release (R8 Minified, Recommended)** | `${{ steps.pkg.outputs.release_apk }}` | [Download Release APK](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ steps.pkg.outputs.release_apk }}) | ![Release QR](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ steps.pkg.outputs.release_qr }}) |
+            | **Debug** | `${{ steps.pkg.outputs.debug_apk }}` | [Download Debug APK](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ steps.pkg.outputs.debug_apk }}) | ![Debug QR](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ steps.pkg.outputs.debug_qr }}) |
+
+            - **Version:** `${{ steps.pkg.outputs.version }}` (`${{ steps.pkg.outputs.commit }}`)
             - **Min Android:** Android 8.0+ (API 26)
-
-            Scan the QR code below on your Android phone to download the Release APK directly:
-
-            ![Release APK QR](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ steps.pkg.outputs.release_qr }})
+            - **Integrity Checksums:** `SHA256SUMS.txt`
           files: |
             dist/${{ steps.pkg.outputs.release_apk }}
             dist/${{ steps.pkg.outputs.debug_apk }}
             dist/${{ steps.pkg.outputs.release_qr }}
             dist/${{ steps.pkg.outputs.debug_qr }}
+            dist/SHA256SUMS.txt
